@@ -56,10 +56,12 @@ jobs:
         run: |
           set -euo pipefail
           for side in base head; do
-            # A missing benchmark class on the base side is fine; it is reported as "new".
+            # A failed build or benchmark fails the job (the benchmark program exits with an
+            # error). A class that exists only on the head is not an error: it has no base
+            # result and compare.py lists it as "new".
             dotnet run -c Release --project "$side/Fuzzion.Benchmarks" -- \
               --filter ${{ inputs.filter }} --job medium --exporters json \
-              --artifacts "results/$side" || echo "::warning::benchmarks failed on $side"
+              --artifacts "results/$side"
           done
 
       - name: Compare
