@@ -322,8 +322,9 @@ Fuzz.Ratio("Crème BRÛLÉE!", "creme brulee", clean); // 100
 ```
 
 `StringPreprocessor.FullUnicode` is like `Full` but matches RapidFuzz's `default_process`:
-it keeps all numbers (`²`, `½`), lowercases `İ`, and treats emoji and other characters
-outside the Basic Multilingual Plane as one character.
+it keeps all numbers (`²`, `½`), lowercases as Python does (`İ` → `i̇`, and `Σ` → `ς` at
+the end of a word), and treats emoji and other characters outside the Basic Multilingual
+Plane as one character.
 
 .NET stores such characters as two `char`s, so every metric normally counts them twice.
 `CodePoints.Compare` counts each character once, as Python does, with any metric:

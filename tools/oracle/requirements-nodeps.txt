@@ -1,0 +1,3 @@
+# Installed with --no-deps: thefuzz 0.22.1 (its latest release) declares rapidfuzz<4,
+# but works with RapidFuzz 4. Only its process.dedupe is used, for the dedupe cases.
+thefuzz==0.22.1

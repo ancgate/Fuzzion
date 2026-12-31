@@ -14,7 +14,7 @@ namespace Fuzzion.Tests;
 
 /// <summary>
 /// Plan items #31 and #32. Oracle values in Oracle/data/unicode-cases.json come from
-/// Python rapidfuzz 3.14.6, which compares whole characters.
+/// Python rapidfuzz 4.0.1, which compares whole characters.
 /// </summary>
 public class Phase7UnicodeTests
 {
@@ -139,6 +139,19 @@ public class Phase7UnicodeTests
     // ---- FullUnicode -----------------------------------------------------------------
 
     [Fact]
+    public void FullUnicodeFinalSigmaSeesLettersOutsideTheBmp()
+    {
+        // U+10400 (Deseret capital long I) is a cased letter stored as two chars.
+#if NETFRAMEWORK
+        Assert.Equal("\U00010400ς", StringPreprocessor.FullUnicode("\U00010400Σ"));
+        Assert.Equal("ασ\U00010400", StringPreprocessor.FullUnicode("ΑΣ\U00010400"));
+#else
+        Assert.Equal("\U00010428ς", StringPreprocessor.FullUnicode("\U00010400Σ"));
+        Assert.Equal("ασ\U00010428", StringPreprocessor.FullUnicode("ΑΣ\U00010400"));
+#endif
+    }
+
+    [Fact]
     public void FullUnicodeKeepsSurrogatePairs()
     {
         Assert.Equal("𠀀abc", StringPreprocessor.FullUnicode("𠀀abc"));
@@ -151,8 +164,23 @@ public class Phase7UnicodeTests
     [InlineData("½", "½")]
     [InlineData("Ⅻ", "ⅻ")]
     [InlineData("😀abc", "abc")]
-    [InlineData("İstanbul", "istanbul")]
-    [InlineData("ΣΑΣ", "σασ")]
+    [InlineData("İstanbul", "i\u0307stanbul")]
+    [InlineData("aİb", "ai\u0307b")]
+    [InlineData("ΣΑΣ", "σας")]
+    [InlineData("Σ", "σ")]
+    [InlineData("ΟΔΥΣΣΕΥΣ", "οδυσσευς")]
+    [InlineData("ΑΣ Β", "ας β")]
+    [InlineData("ΑΣ.Β", "ας β")]
+    [InlineData("ΑΣ1", "ας1")]
+    [InlineData("1Σ", "1σ")]
+    [InlineData("σΣ", "σς")]
+    [InlineData("ΑΣʰ", "αςʰ")]
+    [InlineData("ΑΣʰΒ", "ασʰβ")]
+    [InlineData("ʰΣ", "ʰσ")]
+    [InlineData("ΑʰΣ", "αʰς")]
+    [InlineData("ªΣ", "ªς")]
+    [InlineData("ⅫΣ", "ⅻς")]
+    [InlineData("ǅΣ", "ǆς")]
     [InlineData("  Hi!  ", "hi")]
     [InlineData("áb", "a b")]
     [InlineData("٣٤", "٣٤")]

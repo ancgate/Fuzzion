@@ -7,7 +7,7 @@ using Xunit;
 namespace Fuzzion.Tests.Oracle;
 
 /// <summary>
-/// Checks Fuzzion against reference results from Python RapidFuzz 3.14.6
+/// Checks Fuzzion against reference results from Python RapidFuzz 4.0.1
 /// (see tools/oracle/generate.py). RapidFuzz does no text cleanup by default, so every
 /// scorer is called with <see cref="StringPreprocessor.None"/>.
 /// </summary>

@@ -9,8 +9,12 @@ check that Fuzzion returns the same values.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r tools/oracle/requirements.txt
+.venv/bin/pip install --no-deps -r tools/oracle/requirements-nodeps.txt
 .venv/bin/python tools/oracle/generate.py
 ```
+
+TheFuzz is installed without its dependencies: its latest release (0.22.1) declares
+`rapidfuzz<4`, but works with RapidFuzz 4, and the oracle only uses its `process.dedupe`.
 
 Output is deterministic for a given library version and seed, so a regenerated file
 should not show a diff unless you changed the generator or the pinned versions.
