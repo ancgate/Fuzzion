@@ -10,7 +10,9 @@ Fuzzion is a C# fuzzy string matching library. It starts from
 This plan lists every work item with its files, the public API, where to port it
 from, the unit tests to write, and when it counts as done. Expected test values marked
 **(oracle)** were computed with Python `rapidfuzz==3.14.6`, `thefuzz==0.22.1` and the
-standard-library `difflib`. They are exact; copy them into tests as they are.
+standard-library `difflib`. They are exact; copy them into tests as they are. The
+oracle has since moved to `rapidfuzz==4.0.1`: every score is unchanged; only
+`default_process` now lowercases `İ` to `i` + U+0307 and `Σ` to `ς` at the end of a word.
 
 ## Progress
 
@@ -275,7 +277,7 @@ commit makes later upstream cherry-picks easier to resolve.
 **Files**
 
 ```
-tools/oracle/requirements.txt   rapidfuzz==3.14.6, thefuzz==0.22.1, numpy
+tools/oracle/requirements.txt   rapidfuzz==4.0.1, numpy (thefuzz==0.22.1 in requirements-nodeps.txt)
 tools/oracle/generate.py        writes the fixture files
 tools/oracle/README.md          how to regenerate
 Fuzzion.Tests/Oracle/data/*.json one file per metric, e.g. jaro.json

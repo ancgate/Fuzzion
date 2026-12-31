@@ -1,7 +1,8 @@
 # Known differences from RapidFuzz
 
 Fuzzion's oracle tests (`Fuzzion.Tests/Oracle`) compare every metric with Python
-RapidFuzz 3.14.6. This page lists every case where Fuzzion **deliberately** returns a
+RapidFuzz 4.0.1 (3.14.6 until December 2026; every score is the same in both, and only
+the text cleanup of `İ` and `Σ` changed, which `FullUnicode` follows). This page lists every case where Fuzzion **deliberately** returns a
 different value, and why. The oracle tests skip only the cases listed here
 (`IsKnownDifference` in `OracleTests.cs`). Any other difference is a bug.
 

@@ -65,6 +65,7 @@ jobs:
       - name: Regenerate the RapidFuzz / TheFuzz reference values
         run: |
           python -m pip install -r tools/oracle/requirements.txt
+          python -m pip install --no-deps -r tools/oracle/requirements-nodeps.txt
           python tools/oracle/generate.py
 
       - name: Fixtures must be unchanged

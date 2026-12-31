@@ -22,11 +22,14 @@ public static partial class StringPreprocessor
 
     /// <summary>
     /// Like <see cref="Full"/>, but works on whole characters and matches RapidFuzz's
-    /// <c>utils.default_process</c>: letters and all numbers (including <c>²</c>, <c>½</c>,
-    /// <c>Ⅻ</c>) are kept and lowercased, characters outside the Basic Multilingual Plane
+    /// <c>utils.default_process</c> (RapidFuzz 4): letters and all numbers (including
+    /// <c>²</c>, <c>½</c>, <c>Ⅻ</c>) are kept, characters outside the Basic Multilingual Plane
     /// (emoji, rare CJK) are handled as one character instead of two halves, everything
-    /// else (punctuation, <c>_</c>, combining accents, emoji) becomes a space, and spaces
-    /// are trimmed. On .NET Framework, letters outside the BMP are kept but not lowercased.
+    /// else (punctuation, <c>_</c>, combining accents, emoji) becomes a space, spaces are
+    /// trimmed, and the result is lowercased as Python's <c>str.lower</c> does it:
+    /// <c>İ</c> becomes <c>i</c> followed by a combining dot (U+0307), and <c>Σ</c> becomes
+    /// the final form <c>ς</c> at the end of a word (<c>"ΟΔΥΣΣΕΥΣ"</c> → <c>"οδυσσευς"</c>).
+    /// On .NET Framework, letters outside the BMP are kept but not lowercased.
     /// </summary>
     public static Func<string, string> FullUnicode { get; } = FullUnicodeImpl;
 
@@ -70,26 +73,24 @@ public static partial class StringPreprocessor
             return string.Empty;
         }
 
-        var result = new StringBuilder(input.Length);
+        // As RapidFuzz: first turn everything that is not a letter or number into a space and
+        // trim, then lowercase. The order matters for the final sigma, which depends on the
+        // characters next to it: "ΑΣ.Β" gives "ας β", because the "." is already a space.
+        var kept = new StringBuilder(input.Length);
         for (var i = 0; i < input.Length; i++)
         {
             var isPair = char.IsSurrogatePair(input, i);
             if (IsAlphanumeric(CharUnicodeInfo.GetUnicodeCategory(input, i)))
             {
+                kept.Append(input[i]);
                 if (isPair)
                 {
-                    AppendLowerPair(result, input, i);
-                }
-                else
-                {
-                    // .NET's invariant casing leaves U+0130 (İ) unchanged; Unicode's simple
-                    // lowercase mapping, which RapidFuzz uses, gives "i".
-                    result.Append(LowerInvariant(input[i]));
+                    kept.Append(input[i + 1]);
                 }
             }
             else
             {
-                result.Append(' ');
+                kept.Append(' ');
             }
 
             if (isPair)
@@ -98,21 +99,97 @@ public static partial class StringPreprocessor
             }
         }
 
-        return result.ToString().Trim(' ');
+        var text = kept.ToString().Trim(' ');
+        var result = new StringBuilder(text.Length + 1);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsSurrogatePair(text, i))
+            {
+                AppendLowerPair(result, text, i);
+                i++;
+                continue;
+            }
+
+            switch (text[i])
+            {
+                case '\u0130':
+                    // İ: Python's str.lower gives "i" plus a combining dot above; .NET's
+                    // invariant casing would leave it unchanged.
+                    result.Append("i\u0307");
+                    break;
+                case '\u03A3':
+                    result.Append(IsFinalSigma(text, i) ? '\u03C2' : '\u03C3');
+                    break;
+                default:
+                    result.Append(LowerInvariant(text[i]));
+                    break;
+            }
+        }
+
+        return result.ToString();
     }
 
     /// <summary>
-    /// Unicode's simple lowercase mapping for one BMP character. .NET's invariant casing
-    /// leaves U+0130 (İ) unchanged, and some runtimes (for example Mono) leave the
-    /// title-case letters (category Lt) unchanged; RapidFuzz maps all of them.
+    /// Unicode's Final_Sigma condition, as Python's <c>str.lower</c> applies it: the Σ at
+    /// <paramref name="index"/> follows a cased letter and is not followed by one. Modifier
+    /// letters (category Lm, "case-ignorable") are skipped on both sides.
+    /// </summary>
+    private static bool IsFinalSigma(string text, int index)
+    {
+        var casedBefore = false;
+        for (var j = index - 1; j >= 0; j--)
+        {
+            if (char.IsLowSurrogate(text[j]) && j > 0 && char.IsHighSurrogate(text[j - 1]))
+            {
+                j--;
+            }
+
+            if (CharUnicodeInfo.GetUnicodeCategory(text, j) != UnicodeCategory.ModifierLetter)
+            {
+                casedBefore = IsCased(text, j);
+                break;
+            }
+        }
+
+        if (!casedBefore)
+        {
+            return false;
+        }
+
+        for (var j = index + 1; j < text.Length; j++)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(text, j) != UnicodeCategory.ModifierLetter)
+            {
+                return !IsCased(text, j);
+            }
+
+            if (char.IsSurrogatePair(text, j))
+            {
+                j++;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Unicode's Cased property for a letter or number that survived the cleanup: upper,
+    /// lower and title case letters, plus ª, º and the Roman numerals (Other_Lowercase /
+    /// Other_Uppercase). The other characters with those properties are modifier letters,
+    /// which <see cref="IsFinalSigma"/> skips, as Python does.
+    /// </summary>
+    private static bool IsCased(string text, int index) =>
+        CharUnicodeInfo.GetUnicodeCategory(text, index) is UnicodeCategory.UppercaseLetter
+            or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter
+        || text[index] is '\u00AA' or '\u00BA' or >= '\u2160' and <= '\u217F';
+
+    /// <summary>
+    /// Unicode's simple lowercase mapping for one BMP character. Some runtimes (for example
+    /// Mono) leave the title-case letters (category Lt) unchanged; RapidFuzz maps all of
+    /// them. (U+0130 İ and U+03A3 Σ are handled by the caller.)
     /// </summary>
     internal static char LowerInvariant(char c)
     {
-        if (c == '\u0130')
-        {
-            return 'i';
-        }
-
         if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.TitlecaseLetter)
         {
             switch (c)

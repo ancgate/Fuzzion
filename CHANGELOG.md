@@ -4,6 +4,11 @@
 
 *Release candidate: every phase of the implementation plan. Not yet published.*
 
+### RapidFuzz 4
+
+- The oracle tests now compare with RapidFuzz 4.0.1 (was 3.14.6). Every score and search result is the same in both versions.
+- **Behavior change:** `FullUnicode` lowercases as RapidFuzz 4's `default_process` (and Python's `str.lower`) does: `İ` becomes `i` followed by U+0307 (was `i`), and `Σ` becomes the final `ς` at the end of a word (`"ΟΔΥΣΣΕΥΣ"` → `"οδυσσευς"`; was `σ` everywhere).
+
 ### Documentation
 
 - Every public member now has XML docs (the 247 inherited ones were missing them), and a missing doc comment fails the build. Surprising inherited behaviour found on the way is listed in [docs/api-review.md](docs/api-review.md).
@@ -49,7 +54,7 @@
 - **Changed:** `Levenshtein.GetEditOps` and `LongestCommonSubsequence.GetEditOps` return the new `EditOps` type (with `SourceLength`/`DestLength`, `Apply`, `Inverse`, `RemoveSubsequence`, `AsOpCodes`, `AsMatchingBlocks`) instead of `EditOp[]`. It has `Length` and converts implicitly to `EditOp[]`, so most existing code compiles unchanged. Added `OpCodes` (ranges, with `Apply`, `Inverse`, `AsEditOps`), `Levenshtein.GetOpCodes`, and `Indel.GetEditOps` / `Indel.GetOpCodes`, all matching RapidFuzz (plan items #28, #29).
 - Added `scoreCutoff` and `scoreHint` to `Levenshtein.Distance`: distances above the cutoff stop early and return `scoreCutoff + 1`; the hint speeds up close strings. Close strings use Ukkonen's banded search. About 8x faster than the full distance on unrelated 1,000-character strings with a cutoff of 5 (plan item #30).
 - **Fixed:** token scorers (`TokenSortRatio`, `TokenSetRatio`, their partial and cached versions, and `WeightedRatio`) sorted words with the current culture, so results differed from RapidFuzz for mixed-case or accented words and could change with the machine's culture (`TokenSortRatio("Zoo apple", "apple zoo")` was 88.9, now 55.6 as in RapidFuzz). Words are now sorted ordinally. Inherited from Raffinert.FuzzySharp.
-- Added `StringPreprocessor.RemoveDiacritics`, `StringPreprocessor.Compose` and `StringPreprocessor.FullUnicode` (matches RapidFuzz's `default_process`, including numbers like `²`/`½`, `İ`→`i`, and characters outside the BMP) (plan items #31, #32).
+- Added `StringPreprocessor.RemoveDiacritics`, `StringPreprocessor.Compose` and `StringPreprocessor.FullUnicode` (matches RapidFuzz's `default_process`, including numbers like `²`/`½`, Python's lowercasing of `İ` and `Σ`, and characters outside the BMP) (plan items #31, #32).
 - Added `CodePoints` (`Compare`, `Scorer`, `Count`, `Of`): compares whole Unicode characters with any metric, so emoji and other characters outside the BMP count once, as in RapidFuzz (plan item #31).
 - Performance (Phase 8, see [docs/benchmarks.md](docs/benchmarks.md)):
   - `Process.Cdist` with `Ratio` or `QRatio` scores choices of up to 64 characters many at a time with SIMD (`System.Numerics.Vector<T>`, .NET Core 3.0+), with results identical to the scalar path: 3-4x faster and 2.5-6.5x less memory for 100 × 2,000 strings (plan item #33).
